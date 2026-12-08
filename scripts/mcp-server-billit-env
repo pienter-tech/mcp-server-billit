@@ -1,0 +1,11 @@
+#!/bin/zsh
+set -euo pipefail
+REPO_DIR="${0:A:h:h}"
+ENV_FILE="${BILLIT_ENV_FILE:-${REPO_DIR:h}/config/.env}"
+[[ -r "$ENV_FILE" ]] || { echo "Missing $ENV_FILE" >&2; exit 1; }
+set -a
+source <(/usr/bin/grep -E '^(export[[:space:]]+)?BILLIT_(API_KEY|ADMINISTRATION_ID|PARTY_ID|ENV|ALLOW_PRODUCTION_WRITES)=' "$ENV_FILE")
+set +a
+export BILLIT_PARTY_ID="${BILLIT_PARTY_ID:-${BILLIT_ADMINISTRATION_ID:-}}"
+export BILLIT_ENV="${BILLIT_ENV:-production}"
+exec "$REPO_DIR/.venv/bin/mcp-server-billit"
