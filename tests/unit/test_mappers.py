@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -333,3 +334,25 @@ def test_supplier_invoice_search_reports_query_and_matches(
     assert result.found is True
     assert result.matched_supplier_count == 1
     assert result.documents[0].document_number == "SUP-2026-0042"
+
+
+def test_naive_billit_datetimes_receive_brussels_timezone_and_preserve_offsets() -> None:
+    result = reference_search_from_billit(
+        {
+            "Items": [
+                {
+                    "OrderID": 1,
+                    "OrderDate": "2026-11-20T00:00:00",
+                    "ExpiryDate": "2026-08-01T10:30:00Z",
+                }
+            ]
+        }
+    )
+
+    match = result.matches[0]
+    assert match.issue_date == datetime(2026, 11, 20, 0, 0, tzinfo=ZoneInfo("Europe/Brussels"))
+    assert match.due_date == datetime(2026, 8, 1, 10, 30, tzinfo=UTC)
+
+    dumped = result.model_dump(mode="json")
+    assert dumped["matches"][0]["issue_date"] == "2026-11-20T00:00:00+01:00"
+    assert dumped["matches"][0]["due_date"] == "2026-08-01T10:30:00Z"

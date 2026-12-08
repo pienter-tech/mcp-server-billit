@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from .models import (
     CreatedCreditNote,
@@ -613,18 +614,25 @@ def _party_display_name(value: Any) -> str | None:
     return _string(value.get("DisplayName") or value.get("Name"))
 
 
+_BILLIT_TZ = ZoneInfo("Europe/Brussels")
+
+
 def _datetime(value: Any) -> datetime | None:
     if value is None or value == "":
         return None
     if isinstance(value, datetime):
-        return value
-    text = str(value).strip()
-    if text.endswith("Z"):
-        text = f"{text[:-1]}+00:00"
-    try:
-        return datetime.fromisoformat(text)
-    except ValueError:
-        return None
+        parsed = value
+    else:
+        text = str(value).strip()
+        if text.endswith("Z"):
+            text = f"{text[:-1]}+00:00"
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=_BILLIT_TZ)
+    return parsed
 
 
 def _decimal(value: Any) -> Decimal | None:
